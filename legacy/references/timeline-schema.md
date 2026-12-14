@@ -122,7 +122,7 @@ action, the default maximum gap is 0.25 seconds; slow subject motion defaults to
 removes repeated pair boundaries, and preserves the declared total frame count.
 Legacy path strings remain supported and are spaced evenly. Interpolation cannot
 invent an unseen footstep from two keyframes that have the same leg pose.
-For optical-flow and RIFE shots, validation also warns when adjacent keyframe files are byte-identical. Treat that warning as a missing-motion input defect, not as a renderer-quality problem. The reproducible [`seaside-running-motion-test`](../../seaside-running-motion-test/README.md) shows the expected layout.
+For optical-flow and RIFE shots, validation also warns when adjacent keyframe files are byte-identical. Treat that warning as a missing-motion input defect, not as a renderer-quality problem. The reproducible [`seaside-running-motion-test`](../examples/seaside-running-motion-test/README.md) shows the expected layout.
 
 The final frame of one image pair is normally the intended end keyframe.
 Optical-flow works best when both images preserve subject count, topology,
