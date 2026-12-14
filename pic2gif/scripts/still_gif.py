@@ -2,7 +2,6 @@
 """Encode explicitly timed stills as GIF; no synthesized motion. Standard library only."""
 import argparse
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -12,12 +11,9 @@ import sys
 import tempfile
 from types import SimpleNamespace
 
-
-def workflow():
-    spec = importlib.util.spec_from_file_location('gif_review', Path(__file__).with_name('gif_review.py'))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+# The review module sits beside this script; make that hold however this file is loaded.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gif_review  # noqa: E402
 
 
 def api():
@@ -251,15 +247,15 @@ def main():
                       'existing_images': len(existing), 'existing_paths': existing,
                       'note': 'Existing paths are referenced, not overwritten; inspect before reuse'}
         elif args.command == 'plan-check':
-            result = workflow().plan_check(load_manifest(args.manifest, args.allow_missing))
+            result = gif_review.plan_check(load_manifest(args.manifest, args.allow_missing))
         elif args.command == 'inspect':
-            result = workflow().inspect(args.manifest, args.output, args.review_dir, api(), args.command_timeout)
+            result = gif_review.inspect(args.manifest, args.output, args.review_dir, api(), args.command_timeout)
         elif args.command == 'review-status':
-            result = workflow().review_status(args.review_dir, api())
+            result = gif_review.review_status(args.review_dir, api())
             print(json.dumps(result, ensure_ascii=False))
             return 0 if result['status'] == 'pass' else 2
         elif args.command == 'publish':
-            result = workflow().publish(args.review_dir, args.output, args.force, api(), args.command_timeout)
+            result = gif_review.publish(args.review_dir, args.output, args.force, api(), args.command_timeout)
         elif args.command == "validate":
             data = load_manifest(args.manifest, args.allow_missing)
             result = {"valid": True, "frames": len(data["frames"]),

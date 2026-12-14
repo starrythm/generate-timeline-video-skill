@@ -15,19 +15,19 @@ Resolve `python3`/`python`, put FFmpeg and FFprobe on `PATH`, and keep the
 RIFE executable/model outside the repository:
 
 ```bash
-SCRIPT=pic2gif/scripts/timeline_video.py
-python3 "$SCRIPT" validate seaside-running-motion-test/timeline.json
-python3 "$SCRIPT" render seaside-running-motion-test/timeline.json \
-  --output seaside-running-motion-test/output/rife-recursive.mp4 \
+SCRIPT=legacy/scripts/timeline_video.py
+python3 "$SCRIPT" validate legacy/examples/seaside-running-motion-test/timeline.json
+python3 "$SCRIPT" render legacy/examples/seaside-running-motion-test/timeline.json \
+  --output legacy/examples/seaside-running-motion-test/output/rife-recursive.mp4 \
   --interpolation rife \
   --rife-executable /path/to/rife-ncnn-vulkan \
   --rife-model /path/to/rife-v4.6 \
   --rife-gpu 0 \
   --rife-strategy recursive \
   --strict
-python3 "$SCRIPT" probe seaside-running-motion-test/output/rife-recursive.mp4 \
-  --manifest seaside-running-motion-test/timeline.json
-python3 "$SCRIPT" benchmark seaside-running-motion-test/output/rife-recursive.mp4
+python3 "$SCRIPT" probe legacy/examples/seaside-running-motion-test/output/rife-recursive.mp4 \
+  --manifest legacy/examples/seaside-running-motion-test/timeline.json
+python3 "$SCRIPT" benchmark legacy/examples/seaside-running-motion-test/output/rife-recursive.mp4
 ```
 
 On Windows PowerShell, replace `python3` with `python`; invoke the script with

@@ -47,12 +47,12 @@ OpenCV 的独立检查中，recursive 版本为 72/72 解码帧、0 个 MAD<0.5 
 ## 复现
 
 ```bash
-SCRIPT=pic2gif/scripts/timeline_video.py
+SCRIPT=legacy/scripts/timeline_video.py
 
-python3 "$SCRIPT" validate seaside-running-test/timeline.json
+python3 "$SCRIPT" validate legacy/examples/seaside-running-test/timeline.json
 
-python3 "$SCRIPT" render seaside-running-test/timeline.json \
-  --output seaside-running-test/output/rife-recursive.mp4 \
+python3 "$SCRIPT" render legacy/examples/seaside-running-test/timeline.json \
+  --output legacy/examples/seaside-running-test/output/rife-recursive.mp4 \
   --interpolation rife \
   --rife-strategy recursive \
   --rife-executable /path/to/rife-ncnn-vulkan \
@@ -61,8 +61,8 @@ python3 "$SCRIPT" render seaside-running-test/timeline.json \
   --strict
 
 python3 "$SCRIPT" benchmark \
-  seaside-running-test/output/rife-recursive.mp4 \
-  --baseline seaside-running-test/output/seaside-running.mp4
+  legacy/examples/seaside-running-test/output/rife-recursive.mp4 \
+  --baseline legacy/examples/seaside-running-test/output/seaside-running.mp4
 ```
 
 RIFE 可执行文件和模型不得提交到仓库。

@@ -45,7 +45,7 @@ class QualityUnitTests(unittest.TestCase):
             tv.distribute_timed_intervals(23, [0, .001, .002, 1], 1, fps=24)
 
     def test_timeout_reports_actionable_failure_and_resets_context(self):
-        with tempfile.TemporaryDirectory() as name:
+        with tempfile.TemporaryDirectory():
             with tv.render_context(None, 'unused', None, .05):
                 with self.assertRaisesRegex(tv.TimelineError, 'timed out'):
                     tv.run([sys.executable, '-c', 'import time; time.sleep(3)'])

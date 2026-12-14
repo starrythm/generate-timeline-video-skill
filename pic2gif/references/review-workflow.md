@@ -1,6 +1,6 @@
 # Plan and review contract
 
-This contract supplements `gif-schema.md`. It describes optional measurements, not a scene classifier or automatic animation generator. Old version-1 manifests can still validate/render previews. A complete `plan` is required for `plan-check`, `inspect`, `review-status` and `publish`.
+This contract supplements `gif-schema.md`. It describes optional measurements, not a scene classifier or automatic animation generator. Manifests without a plan can still validate/render previews. A complete `plan` is required for `plan-check`, `inspect`, `review-status` and `publish`.
 
 ```json
 {
@@ -27,7 +27,7 @@ Place this object under `plan` in `gif.json`, matching the actual frame count. T
 
 ## Planning
 
-Default to `loop: true`. Before generation, describe the full cycle and its return mechanism in `plan.summary`; assign actual frame states, prompts and exposure budgets to all phases, including the closing interval. These are planning instructions using existing fields, not a new automatically validated schema. Follow the generation and wrap-window checks in [SKILL.md](../SKILL.md). A non-cyclic event needs a coherent planned reset; if that conflicts with the requested event, resolve the creative choice with the user before generating.
+Default to `loop: true`. Before generation, describe the full cycle and its return mechanism in `plan.summary`; assign actual frame states, prompts and exposure budgets to all phases, including the closing interval. These are planning instructions using existing fields, not a new automatically validated schema. Follow [loop-planning.md](loop-planning.md) for cycle design and wrap-window checks, and [source-frames.md](source-frames.md) for generation. A non-cyclic event needs a coherent planned reset; if that conflicts with the requested event, resolve the creative choice with the user before generating.
 
 - `intent`: `motion` or `still`. It drives duplicate-state handling, not object-specific rules.
 - `source_mode`: `generated` requires nonempty state and prompt on every frame; `provided` requires state only. `summary` is nonempty text. Neither text nor a successful plan check proves semantic quality or historical planning order.

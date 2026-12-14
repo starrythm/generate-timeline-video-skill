@@ -3,6 +3,11 @@ __pycache__/
 .DS_Store
 
 # Local render diagnostics and temporary work files
-seaside-running-test/output/qa/
+legacy/examples/seaside-running-test/output/qa/
 timeline-video-*/
-seaside-running-motion-test/output/
+legacy/examples/seaside-running-motion-test/output/
+
+# pic2gif working files: previews and machine-bound review packages
+examples/*/preview.gif
+examples/*/review-[0-9]*/
+examples/*/delivery/

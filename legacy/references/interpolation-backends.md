@@ -40,7 +40,7 @@ Windows when `python3` is not available. Resolve FFmpeg/FFprobe similarly.
 On Unix-like systems:
 
 ```bash
-python3 pic2gif/scripts/timeline_video.py render timeline.json \
+python3 legacy/scripts/timeline_video.py render timeline.json \
   --interpolation rife \
   --rife-executable /path/to/rife-ncnn-vulkan \
   --rife-model /path/to/rife-v4.6 \
@@ -78,7 +78,7 @@ zero or one.
 
 Both strategies apply configured camera motion after interpolation and encode
 the exact requested frame count. See the fixed
-[seaside regression record](../../seaside-running-test/README.md) for the
+[seaside regression record](../examples/seaside-running-test/README.md) for the
 measured trade-off.
 
 ## Backend decision record

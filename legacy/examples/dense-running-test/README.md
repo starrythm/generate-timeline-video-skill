@@ -9,20 +9,20 @@ while the feet keep the same pose.
 The manifest was scaffolded by the renderer itself:
 
 ```bash
-python pic2gif/scripts/timeline_video.py plan-keyframes dense-running-test/timeline.json --write
+python legacy/scripts/timeline_video.py plan-keyframes legacy/examples/dense-running-test/timeline.json --write
 ```
 
 Validate and render with an explicitly supplied RIFE v4 runtime:
 
 ```bash
-python pic2gif/scripts/timeline_video.py validate dense-running-test/timeline.json
-python pic2gif/scripts/timeline_video.py render dense-running-test/timeline.json \
-  --output dense-running-test/output/dense-running-rife.mp4 \
+python legacy/scripts/timeline_video.py validate legacy/examples/dense-running-test/timeline.json
+python legacy/scripts/timeline_video.py render legacy/examples/dense-running-test/timeline.json \
+  --output legacy/examples/dense-running-test/output/dense-running-rife.mp4 \
   --rife-executable /path/to/rife-ncnn-vulkan \
   --rife-model /path/to/rife-v4.6 --rife-strategy recursive --strict
-python pic2gif/scripts/timeline_video.py probe \
-  dense-running-test/output/dense-running-rife.mp4 \
-  --manifest dense-running-test/timeline.json
+python legacy/scripts/timeline_video.py probe \
+  legacy/examples/dense-running-test/output/dense-running-rife.mp4 \
+  --manifest legacy/examples/dense-running-test/timeline.json
 ```
 
 The checked-in strict recursive-RIFE render is H.264, 1280x720, 24 fps, 36

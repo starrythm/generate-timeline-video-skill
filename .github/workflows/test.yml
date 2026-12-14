@@ -2,12 +2,21 @@ name: Test
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run ruff
+        run: pipx run ruff check .
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -24,9 +33,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Run GIF and legacy video unit and FFmpeg integration tests
         run: python -m unittest discover -s tests -v
-      - name: Validate demo manifest
-        run: python pic2gif/scripts/timeline_video.py validate seaside-running-test/timeline.json
-      - name: Validate motion-positive demo manifest
-        run: python pic2gif/scripts/timeline_video.py validate seaside-running-motion-test/timeline.json
-      - name: Validate dense articulated-motion manifest
-        run: python pic2gif/scripts/timeline_video.py validate dense-running-test/timeline.json
+      - name: Check the pic2gif example plan
+        run: python pic2gif/scripts/still_gif.py plan-check examples/bouncing-ball/gif.json
+      - name: Validate legacy demo manifest
+        run: python legacy/scripts/timeline_video.py validate legacy/examples/seaside-running-test/timeline.json
+      - name: Validate legacy motion-positive demo manifest
+        run: python legacy/scripts/timeline_video.py validate legacy/examples/seaside-running-motion-test/timeline.json
+      - name: Validate legacy dense articulated-motion manifest
+        run: python legacy/scripts/timeline_video.py validate legacy/examples/dense-running-test/timeline.json

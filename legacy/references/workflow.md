@@ -1,4 +1,4 @@
-> Legacy MP4 workflow: use only when explicitly requested. The primary skill now creates still-frame GIFs.
+> Legacy MP4 workflow, kept for reference and regression tests. The maintained skill is [pic2gif](../../pic2gif/SKILL.md), which makes still-frame GIFs.
 
 # Generate Timeline Video
 
@@ -17,11 +17,11 @@ Turn a narrative timeline into a reproducible video project. Use image generatio
 
 ### 1. Check the local renderer
 
-Locate this skill directory, then set `SCRIPT` to `scripts/timeline_video.py` inside it. Resolve the Python interpreter by preferring `python3` and falling back to `python`, then set `PYTHON` to that command. Confirm that FFmpeg and FFprobe are available. If a task-local FFmpeg `bin` directory already exists, add it only to the current process PATH; otherwise ask for a path or installation authorization. Do not install packages silently; the default renderer uses only Python's standard library and FFmpeg. RIFE is optional, uses an external executable plus model, and must not be downloaded silently. Read [references/interpolation-backends.md](interpolation-backends.md) before enabling it.
+Locate the `legacy` directory of this repository, then set `SCRIPT` to `scripts/timeline_video.py` inside it. Resolve the Python interpreter by preferring `python3` and falling back to `python`, then set `PYTHON` to that command. Confirm that FFmpeg and FFprobe are available. If a task-local FFmpeg `bin` directory already exists, add it only to the current process PATH; otherwise ask for a path or installation authorization. Do not install packages silently; the default renderer uses only Python's standard library and FFmpeg. RIFE is optional, uses an external executable plus model, and must not be downloaded silently. Read [interpolation-backends.md](interpolation-backends.md) before enabling it.
 
 ### 2. Create the project and timeline
 
-Read [references/timeline-schema.md](timeline-schema.md) when authoring or repairing `timeline.json`.
+Read [timeline-schema.md](timeline-schema.md) when authoring or repairing `timeline.json`.
 
 Initialize a safe project skeleton:
 
@@ -31,7 +31,7 @@ Initialize a safe project skeleton:
 
 Translate the request into contiguous shots with a visual purpose. Put generation instructions in `prompt` and actual invariant facts in `continuity`. Declare `subject_motion` from the required change (`none`, `slow` or `articulated`); it is a sampling hint, not a classification of what is visible. A camera-only move or still can use one image.
 
-For every shot, read [references/motion-planning.md](motion-planning.md) before choosing timing or generating images. Identify relevant properties, their reference frames (screen, scene or another object), and whether each is constant, continuous or an event. Plan paths/extent, timing and coupled relationships; choose evidence that would show whether generated output meets the intent. Reconcile contradictions in the assembled prompt, including invariants. Scale this plan to the shot; a still does not need artificial motion. Where numeric measurements are meaningful, read [references/motion-checks.md](motion-checks.md) and declare optional `motion_checks` before rendering.
+For every shot, read [motion-planning.md](motion-planning.md) before choosing timing or generating images. Identify relevant properties, their reference frames (screen, scene or another object), and whether each is constant, continuous or an event. Plan paths/extent, timing and coupled relationships; choose evidence that would show whether generated output meets the intent. Reconcile contradictions in the assembled prompt, including invariants. Scale this plan to the shot; a still does not need artificial motion. Where numeric measurements are meaningful, read [motion-checks.md](motion-checks.md) and declare optional `motion_checks` before rendering.
 
 ```bash
 "$PYTHON" "$SCRIPT" plan-keyframes <project-dir>/timeline.json --write
@@ -41,7 +41,7 @@ This writes explicit `at` times and deterministic placeholder paths. Choose the 
 
 After planning slots, run `plan-motion timeline.json --write` for structured records for any subject. Fill target/state changes, reference frame, invariants and reference image; keep review pending until inspecting actual assets. `plan-keyframes` creates slots, not action decisions. Keep changing properties out of `continuity`.
 
-For character/animal action, additionally read [references/character-motion.md](character-motion.md). Couple the primary action to relevant expression and secondary motion (eyes/gaze, head, ears, tail or clothing when present). Animate only details that serve the scene; intentional stillness is valid.
+For character/animal action, additionally read [character-motion.md](character-motion.md). Couple the primary action to relevant expression and secondary motion (eyes/gaze, head, ears, tail or clothing when present). Animate only details that serve the scene; intentional stillness is valid.
 
 Planning checks the frame budget before writing. Increase duration/fps or relax the gap if the requested semantic poses cannot fit. Repeated planning preserves full time precision and is idempotent; generated paths avoid existing assets and referenced names.
 
@@ -71,7 +71,7 @@ Use the available image-generation capability rather than drawing frames in Pyth
 
 Check each keyframe against its timed motion plan, including visible eyes, ears, tail, head, limb contacts, and silhouette as applicable. A new paw pose alone is insufficient when the requested performance also needs expression or secondary motion. Keep those features in frame, and regenerate missing or inconsistent changes before interpolation. Add timed images at short events such as eye closure/reopening or an ear/tail reversal when the existing slots would miss them; the 0.25-second default is a maximum gap, not a guarantee of adequate event sampling.
 
-For every project, read [references/visual-continuity.md](visual-continuity.md). Compare images to the plan, adjacent pairs and three-or-more-state windows: follow the same properties through time, including their displacement per interval and changes in speed. Distinguish planned changes from drift in geometry, appearance, lighting and reference frame. Select only relevant checks; products, landscapes, abstract imagery and text do not need character anatomy. A per-image `pass` does not establish temporal acceptance.
+For every project, read [visual-continuity.md](visual-continuity.md). Compare images to the plan, adjacent pairs and three-or-more-state windows: follow the same properties through time, including their displacement per interval and changes in speed. Distinguish planned changes from drift in geometry, appearance, lighting and reference frame. Select only relevant checks; products, landscapes, abstract imagery and text do not need character anatomy. A per-image `pass` does not establish temporal acceptance.
 
 Keep adjacent optical-flow keyframes close in composition. For articulated motion, put distinct pose images at explicit `at` times in `intermediate_images`; RIFE cannot invent a footstep when supplied poses keep the same leg configuration. Default to at most 0.25 seconds between semantic poses for articulated action and up to 1 second for slow subject motion. Rapidly deforming effects require an explicit, event-based `max_keyframe_gap` and closer samples around onset, peak or disappearance; being non-character content does not make them static. The current schema has no separate effects class: when `subject_motion: "none"` is used for effects, supply the explicit gap and motion plan. A gap check passing only checks spacing. If validation reports a motion-gap warning, rerun `plan-keyframes --write` and generate every missing state before rendering.
 
@@ -98,7 +98,7 @@ The renderer reports the actual backend, RIFE strategy, and optical-flow profile
 
 Use an `.mp4` output path. Publication follows geometry, frame count/rate, video/container duration, audio and full-decode checks. Without `--force`, publication refuses an output created by another process during rendering. JSON results are on stdout and progress/command logs are on stderr. Image normalization is cached only within a render; pure cuts use stream-copy while transitions require encoding.
 
-Open the review page for sources, timestamped samples, joins and normal/slow playback. Check the final assembly against the plan, including new joins/camera transforms; pilot approval does not cover later changes. Apply [references/visual-continuity.md](visual-continuity.md) to all subjects. Record `not_reviewed`, `pass` or `revise` in `review.json` with observations, locations and unresolved issues. When `motion_checks` are declared, fill `motion-observations.json` from actual output measurements; expectations are never observations. Run `review-status <project-dir>/review-001 --write`: missing measurements/playback remain pending, and observed violations require revision. User-reported playback failure stays `revise` until repaired and reviewed. If playback is unavailable, deliver only a clearly labeled preview. These checks do not automatically judge natural motion.
+Open the review page for sources, timestamped samples, joins and normal/slow playback. Check the final assembly against the plan, including new joins/camera transforms; pilot approval does not cover later changes. Apply [visual-continuity.md](visual-continuity.md) to all subjects. Record `not_reviewed`, `pass` or `revise` in `review.json` with observations, locations and unresolved issues. When `motion_checks` are declared, fill `motion-observations.json` from actual output measurements; expectations are never observations. Run `review-status <project-dir>/review-001 --write`: missing measurements/playback remain pending, and observed violations require revision. User-reported playback failure stays `revise` until repaired and reviewed. If playback is unavailable, deliver only a clearly labeled preview. These checks do not automatically judge natural motion.
 
 The optional cache retains verified pair clips across runs, keyed by source bytes, timing, geometry, effective interpolation settings, renderer/tool/model contents and GPU selection. Source edits or settings changes invalidate affected pairs; camera motion is reapplied over the whole shot. Failed or degraded fallback clips are not cached. Rerun the same command after interruption to reuse completed pairs. The cache is disposable and can grow; put it in a task-owned directory outside source assets. Each external render command has a configurable timeout; no automatic infinite retry is performed.
 

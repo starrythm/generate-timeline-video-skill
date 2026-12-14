@@ -1,0 +1,36 @@
+{
+  "checks": {
+    "source_sequence": {
+      "status": "pass",
+      "note": "All eight decoded frames viewed in order. Same ball size, colour, highlight position, ground line and background in every frame; only the ball height, its squash at frame 4 and the shadow width change, as planned."
+    },
+    "timing_and_events": {
+      "status": "pass",
+      "note": "Reviewed by an AI agent, not a person: the review page was opened in headless Chromium and the playing GIF was captured 24 times at about 115 ms intervals over 2.8 s (three and a half cycles), then read as a contact sheet. Steps are small near the apex and large near the ground, so the ball visibly accelerates down and decelerates up. The squashed contact appears once per cycle, at the lowest point, for one frame. Encoded delays are 8 x 100 ms."
+    },
+    "normal_speed_playback": {
+      "status": "pass",
+      "note": "Reviewed by an AI agent, not a person: the review page was opened in headless Chromium and the playing GIF was captured 24 times at about 115 ms intervals over 2.8 s (three and a half cycles), then read as a contact sheet. The ball advanced through fall, contact and rise in the planned order in every captured cycle, with no stall, flicker or colour banding on the flat areas. Limitation: sampled captures, not continuous viewing by a person."
+    },
+    "loop_join": {
+      "status": "pass",
+      "note": "Reviewed by an AI agent, not a person: the review page was opened in headless Chromium and the playing GIF was captured 24 times at about 115 ms intervals over 2.8 s (three and a half cycles), then read as a contact sheet. Window (6, 7, 0): ball rises by a shrinking step into the apex. Window (7, 0, 1): frame 7 and frame 1 sit at the same height either side of the apex, so direction reverses smoothly with the same small step. Across three captured wraps there was no jump, pause or reset; shadow and background are unchanged over the join."
+    }
+  },
+  "issues": [],
+  "observations": {
+    "ball_center_y": {
+      "values": [
+        0.2734,
+        0.3008,
+        0.3828,
+        0.5156,
+        0.7266,
+        0.5156,
+        0.3828,
+        0.3008
+      ],
+      "evidence": "measure.py on the decoded review frames (256 px high, unscaled): first and last pixel row containing ball-coloured pixels, midpoint divided by canvas height. Resolution is half a pixel, about 0.002."
+    }
+  }
+}

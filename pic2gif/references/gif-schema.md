@@ -1,6 +1,6 @@
 # Still-frame GIF manifest
 
-`gif.json` is separate from the legacy MP4 timeline schema.
+`gif.json` describes one GIF: canvas size, loop mode and the ordered frames.
 
 ```json
 {
@@ -23,7 +23,7 @@
 - `duration_ms`: integer multiple of 10, range 20–655350 inclusive. GIF stores centiseconds. Delays are not silently rounded. There is no `fps` field: 100 ms means 10 displayed states per second; 80/90 ms alternating can approximate other rates when appropriate.
 - `state`, `prompt`, and additional planning metadata are retained but not interpreted by the encoder. They do not establish visual acceptance.
 - Total duration is the sum of delays. A repeated source path is a deliberately repeated exposure. It is not deduplicated, and the last frame's delay is preserved exactly.
-- `audio`, `interpolation`, `fps`, `shots` are rejected to prevent accidental use of the old video schema.
+- `audio`, `interpolation`, `fps`, `shots` are rejected: they belong to video timelines, not to this format.
 
 Commands use `scripts/still_gif.py`: `init <directory> --frames N` creates placeholders without overwriting an existing manifest; `validate <manifest> --allow-missing` checks a plan; omit that flag for production. `render <manifest> --output <file.gif>` encodes and verifies. `probe <manifest> --output <file.gif>` rechecks an existing result, including full decoding. Use `--command-timeout 300` for a per-FFmpeg-command timeout and `--force` only with render to replace an existing output.
 
@@ -33,6 +33,6 @@ Reports include per-frame durations, total duration, loop count (`0` infinite, `
 
 ## Workflow and optional encoding
 
-`plan` is optional for legacy technical rendering but required for reviewed delivery; see [review-workflow.md](review-workflow.md). `init` now adds a plan skeleton and reports actual missing/existing image paths. Fill it before generation. Empty placeholders do not pass plan-check.
+`plan` is optional for a technical preview render but required for reviewed delivery; see [review-workflow.md](review-workflow.md). `init` adds a plan skeleton and reports actual missing/existing image paths. Fill it before generation. Empty placeholders do not pass plan-check.
 
 Optional `encoding` accepts `colors` (integer 4–256, default 256) and `dither` (`bayer`, `none`, `sierra2_4a`; default bayer). Compare palette detail, flicker and byte size on the actual preview. All other encoding fields are rejected. Each render reports encoding, bytes and `delivery_status: preview`; use the review/publish workflow for accepted delivery.

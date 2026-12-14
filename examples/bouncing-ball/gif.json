@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "width": 256,
+  "height": 256,
+  "loop": true,
+  "encoding": {
+    "colors": 32,
+    "dither": "none"
+  },
+  "plan": {
+    "intent": "motion",
+    "source_mode": "provided",
+    "summary": "A ball bounces in place. One cycle is 800 ms: frames 0-3 fall from the apex with growing speed, frame 4 is the squashed ground contact, frames 5-7 rise with shrinking speed. The return path is the rise itself, so the last frame (just below the apex, still moving up slowly) leads into frame 0 (apex) at the same small step size as frame 0 to frame 1. Camera, background, ground line and lighting never change; the ground shadow widens as the ball comes down.",
+    "max_bytes": 60000,
+    "measurements": [
+      {
+        "id": "ball_center_y",
+        "property": "vertical position of the ball centre",
+        "space": "screen",
+        "unit": "normalized canvas height (0 = top edge)",
+        "expected": [
+          0.2734,
+          0.3003,
+          0.3809,
+          0.5151,
+          0.7266,
+          0.5151,
+          0.3809,
+          0.3003
+        ],
+        "tolerance": 0.01,
+        "max_speed": 2.5
+      }
+    ],
+    "fixed_regions": [
+      {
+        "id": "sky_corner",
+        "rect": [
+          0,
+          0,
+          0.25,
+          0.2
+        ],
+        "max_mae": 3
+      },
+      {
+        "id": "floor_strip",
+        "rect": [
+          0,
+          0.9,
+          1,
+          0.1
+        ],
+        "max_mae": 3
+      }
+    ]
+  },
+  "frames": [
+    {
+      "image": "images/frame-000-apex.png",
+      "duration_ms": 100,
+      "state": "apex"
+    },
+    {
+      "image": "images/frame-001-fall-1.png",
+      "duration_ms": 100,
+      "state": "falling, slow"
+    },
+    {
+      "image": "images/frame-002-fall-2.png",
+      "duration_ms": 100,
+      "state": "falling, faster"
+    },
+    {
+      "image": "images/frame-003-fall-3.png",
+      "duration_ms": 100,
+      "state": "falling, fastest, just above the ground"
+    },
+    {
+      "image": "images/frame-004-contact.png",
+      "duration_ms": 100,
+      "state": "contact: ball squashed on the ground"
+    },
+    {
+      "image": "images/frame-005-rise-1.png",
+      "duration_ms": 100,
+      "state": "rising, fastest, just after leaving the ground"
+    },
+    {
+      "image": "images/frame-006-rise-2.png",
+      "duration_ms": 100,
+      "state": "rising, slower"
+    },
+    {
+      "image": "images/frame-007-rise-3.png",
+      "duration_ms": 100,
+      "state": "rising, slowest, just below the apex"
+    }
+  ]
+}

@@ -5,47 +5,50 @@ description: Create and review animated GIFs from ordered still images, with exp
 
 # pic2gif
 
-Each still is one displayed frame with an explicit exposure. Use image generation or supplied images, then GIF encoding; do not introduce RIFE, optical flow, LTX or synthetic in-between frames. GIF encoding cannot make an incoherent sequence natural.
+Turn ordered still images into a GIF. Each still is one displayed frame with its own exposure time. Stills come from the user or from image generation; nothing is interpolated, so a pose that is not drawn is not shown, and encoding cannot make an incoherent sequence look natural.
 
-Default to an infinitely looping GIF with a visually continuous closing interval. Design that full cycle before generating keyframes. Setting the GIF repeat flag alone does not satisfy this requirement. Use one-shot playback only when the user explicitly requests it.
+The default result is an infinitely looping GIF whose last frame leads into the first without a visible seam. Use one-shot playback (`loop: false`) only when the user explicitly asks for it.
 
-The older MP4 renderer remains available only for an explicit legacy request; see [legacy-video-workflow.md](references/legacy-video-workflow.md). Its schema and commands are separate.
+The work has four steps: plan, make the stills, render and review, publish. Requirements are Python 3.10+ and FFmpeg; the script is `scripts/still_gif.py` in this skill directory, written `<script>` below.
 
-## 1. Plan the change before generating assets
+| Read | When |
+| --- | --- |
+| [loop-planning.md](references/loop-planning.md) | Before planning any looping GIF, and again when checking the join |
+| [source-frames.md](references/source-frames.md) | Before generating, saving or repairing stills |
+| [gif-schema.md](references/gif-schema.md) | When writing `gif.json` or choosing encoding options |
+| [review-workflow.md](references/review-workflow.md) | When declaring measurements or fixed regions, and when filling `review.json` |
 
-Resolve `scripts/still_gif.py`, Python 3.10+ and an existing FFmpeg installation. Initialize with `python <script> init <project> --frames N`. Inspect reported `existing_paths` before reuse; the initializer does not overwrite them. Read [gif-schema.md](references/gif-schema.md) for timing and encoding, and [review-workflow.md](references/review-workflow.md) for plan/check/review fields.
+## 1. Plan before generating anything
 
-Choose duration, aspect ratio, intended playback and a representative pilot from the request. A 512-pixel longest edge and 100ms exposures are useful starting points, not movement requirements. Frame count follows the necessary changes, contacts, reversals and events; do not fit every action into 8 or 12 poses. The default pilot must cover one complete cycle, including the return path, before expanding the workload. If a file-size requirement exists, record `plan.max_bytes` before encoding.
+```text
+python <script> init <project> --frames N
+python <script> plan-check <project>/gif.json --allow-missing
+```
 
-Declare `plan.intent` as `motion` or `still`, and `source_mode` as `generated` or `provided`. Record a concise summary, each displayed `state`, exposure and generation prompt (prompts are optional for provided images). Keep the original plan and describe later revisions; retrospective analysis of provided assets must not be presented as a plan made before generation.
+`init` writes a `gif.json` skeleton and reports any image paths that already exist; it never overwrites them, so inspect those before reuse.
 
-Identify what changes, what stays fixed, and relative to what. Where a property can be measured meaningfully, declare optional `measurements` with property, reference space, units, per-frame expectations, tolerance and appropriate speed/acceleration bounds. Select constraints from intended behavior, not subject keywords. Units and measurements must agree; this tool does not infer physical coordinates. Some properties are discrete or cyclic; do not impose continuous speed bounds on a discrete event, or treat wrapped angles as ordinary linear coordinates without unwrapping them.
+Fill in the plan before the first image is made:
 
-For truly fixed screen regions, optionally declare normalized `fixed_regions` and an acceptable RGB MAE from frame 0. Do not include intended lighting changes, moving texture, effects or camera motion in an invariant region. Choose tolerance before inspecting the candidate; do not widen it merely to turn a failure green. Record legitimate plan changes and create a new review.
+- **Size and timing.** Choose aspect ratio, duration and per-frame exposure from the request. A 512-pixel longest edge and 100 ms per frame are starting points. The frame count follows the changes, contacts, reversals and events the action needs, not a fixed budget of 8 or 12 poses.
+- **Intent and source.** Set `plan.intent` to `motion` or `still`, and `plan.source_mode` to `generated` or `provided`. Give every frame a `state`; generated frames also need a `prompt`.
+- **The whole cycle.** Set `loop: true` and describe in `plan.summary` how the motion gets back to its start. Budget real frames for the return path. See [loop-planning.md](references/loop-planning.md).
+- **What changes and what stays.** Where a property can be measured meaningfully, declare it under `measurements`. Declare truly unchanging screen areas under `fixed_regions`. If there is a file-size limit, set `plan.max_bytes`. Choose tolerances now, from the intended behavior, before any candidate exists.
 
-For characters, coordinate relevant secondary features with the action, permitting intentional stillness or lag. Other scenes use relevant properties such as position, shape, illumination, scale or event boundaries. A scene without characters needs no anatomy checklist.
+For characters, coordinate secondary features such as ears, tails, hair and clothing with the main action, allowing intentional stillness or lag. Scenes without characters use whichever properties matter: position, shape, lighting, scale, event boundaries.
 
-Set `loop: true` explicitly. In `plan.summary`, describe the cycle phases, return mechanism and closing interval; write the corresponding states, exposures and prompts before generating the anchor. Budget actual frames for the return, not only the outward action. The final frame is the state just before the next cycle's first frame; first and last images need not be identical. Usually omit a duplicated starting pose at the end unless a pause is intended.
+`plan-check` verifies structure and numerical consistency. It cannot tell whether a prompt is visually meaningful or when the plan was written. If the plan changes later, keep the original, record the revision and its reason, and do not present analysis of finished images as a plan made in advance.
 
-Match position, shape, scale, camera, background and lighting across the closing interval, together with relevant direction, speed and secondary-motion phase. Equal endpoint poses alone can still produce a jerk or pause. For a one-way event, plan a coherent reset or recurring composition consistent with the request. Do not automatically reverse irreversible events or append a hard reset. If no plausible cycle preserves the requested event, explain the conflict and ask about an alternative before generation; do not silently switch to one-shot playback. `loop: false` remains available for an explicit user exception.
+## 2. Make and check the stills
 
-Run `plan-check <project>/gif.json --allow-missing` before generation. This checks structure and declared numerical consistency; it cannot prove when planning occurred or whether a prompt is visually meaningful.
+Follow [source-frames.md](references/source-frames.md). In short:
 
-## 2. Generate, save and check a representative sequence
+- Every displayed pose must exist as a source image. Use the user's artwork when given; otherwise use the available image-generation capability. Do not draw substitute artwork in code.
+- Start with a pilot that covers one complete cycle, return path included, before scaling up.
+- Save each image to its planned path and inspect it before making the next one.
+- Compare each new image with its neighbors as a three-frame window, including both windows across the loop join.
+- When a frame or interval fails, fix the earliest failure at its source. Repeating pictures, raising the nominal frame rate or loosening a threshold does not fix it.
 
-Use provided artwork when requested; otherwise use the available image-generation capability and its applicable skill. Every displayed pose must exist as a source image. Do not draw replacement artwork in Python.
-
-Establish and inspect an anchor. Use the preceding accepted state for progression and the anchor for identity where reference inputs are supported. Match framing and scale. For localized movement, request edits limited to the changing region rather than unnecessarily redesigning the entire scene. References are guidance, not a guarantee that fixed regions remain unchanged.
-
-Generate the planned return states as part of the same sequence. When producing closing frames, reference the first accepted state as the upcoming target as well as the preceding state where supported. Inspect both wrap windows (penultimate, last, first) and (last, first, second) before considering the pilot complete. If the gap is too large, generate the missing return poses or revise the cycle; repeating the GIF, duplicating the first frame or adding a long hold cannot repair it.
-
-Save each returned image to its planned project path before the next call, inspect it, and record the actual prompt, reference roles, attempt and disposition. If saving/tool-result parsing fails, first recover the already generated asset; do not generate a new image just to obtain another save path. Keep rejected candidates separately. Distinguish generation failures, quality revisions and asset-save retries in the cost record.
-
-Compare each new image with its expected state and a three-state window: position, scale, timing, event order and relevant coupled properties. Check the wrap window for loops. When movement is measurable, compare actual positions and displacement per exposure to the plan. A prompt saying “same height” is not a measurement. Identify fixed-region drift separately from desired changes. Do not use a single global image-difference score as a naturalness verdict.
-
-If a state or interval fails, fix that earliest failure: regenerate the source, add a necessary actual pose, simplify within the requested intent, or revise timing with a recorded reason. Do not merely increase nominal frame rate, repeat pictures, change thresholds, or replace observations with expectations. Use bounded targeted revisions; if a pilot still fails, retain a diagnostic preview and explain the specific limitation instead of expanding it.
-
-## 3. Render a preview and create a review package
+## 3. Render a preview and review it
 
 ```text
 python <script> validate <project>/gif.json
@@ -53,25 +56,33 @@ python <script> render <project>/gif.json --output <project>/preview.gif
 python <script> inspect <project>/gif.json --output <project>/preview.gif --review-dir <project>/review-001
 ```
 
-`render` remains usable with older manifests for diagnostic previews. `inspect` requires a complete plan and creates a new directory with the actual GIF, decoded frame snapshots, an original-speed/three-frame/loop-join review page, diagnostics and `review.json`. Reuse of an existing review directory is refused. Inspect after a changed plan, source or output into a new review directory; previous acceptance does not transfer.
+`render` produces a technically checked preview. `inspect` creates a new review directory holding the GIF, its decoded frames, automatic diagnostics, a review page and `review.json`. Any change to the plan, a source image or the output needs a fresh `inspect` into a new directory; earlier acceptance does not carry over.
 
-Open `review-001/index.html` in a browser. If file navigation is unsupported, serve just this review directory with `python -m http.server 8779 --bind 127.0.0.1 --directory <review-dir>` (choose a free port) and open its loopback URL. A queued panel or a screenshot of one frame does not establish animation playback. The page offers original GIF replay and a frame-by-frame three-state window; for one-shot sequences, navigation stops at endpoints and never reverses playback. Keep the local server scoped to this review directory.
+Open `review-001/index.html` in a browser. If `file://` pages are not available, serve only that directory:
 
-Observe intended-speed playback, important events, unwanted pauses, palette artifacts and, for loops, at least two cycles and the closing step. Inspect the frame windows to locate faults, not to substitute for playback. The automated report checks fixed-region RGB differences and identical decoded frames, not aesthetic or physical correctness.
+```text
+python -m http.server 8779 --bind 127.0.0.1 --directory <project>/review-001
+```
 
-Record `loop_join` evidence for both wrap windows and at least two uninterrupted original-speed cycles, including direction/speed continuity and any visible reset, flicker or pause. A visible unintended seam requires `revise`; unavailable playback evidence remains `pending`. A loop flag or matching endpoint image is not evidence of seamless playback. After changing a sequence or its loop mode, render and inspect again rather than reusing an earlier acceptance.
+Watch the GIF at its real speed, for at least two full cycles if it loops. Look for wrong event order, unwanted pauses, palette artifacts and a visible seam at the join. Use the three-frame window to locate a fault, not as a substitute for playback: a screenshot of one frame says nothing about motion.
 
-## 4. Record evidence and publish only accepted output
+## 4. Record evidence, then publish
 
-Fill the required entries in `review.json.checks` with `pending`, `pass` or `revise` and concrete notes. List unresolved problems in `issues`. Fill declared measurement `observations` with actual values and their measurement method; empty values start as null. Do not copy expected values into observations. Measurement coordinates refer to the declared space and units; review thumbnails may be scaled and must be converted when measuring output pixels.
+Edit `review.json`:
+
+- Set each entry in `checks` to `pass` or `revise` with a concrete note describing what was actually seen. Leave it `pending` when the evidence is missing.
+- List unresolved problems in `issues`.
+- Fill each measurement's `observations` with values measured from the real frames, and say how they were measured. Never copy the expected values in.
 
 ```text
 python <script> review-status <project>/review-001
 python <script> publish <project>/review-001 --output <project>/delivery/final.gif
 ```
 
-`review-status` returns nonzero for pending, revise or stale results. Missing playback/measurement evidence remains pending; failed checks require revision; material changes invalidate hashes. `publish` only accepts a passing record and atomically copies the reviewed GIF bytes to a separate delivery path after decoding checks. It cannot independently verify the truth of a reviewer note. Never mark pass merely to get past this gate. If visual review is unavailable, deliver `preview.gif` explicitly as unaccepted diagnostic output.
+`review-status` exits 0 only for a passing review. `publish` copies exactly the reviewed bytes to the delivery path and refuses anything that has not passed. The tool cannot verify that a note is true, so never mark a check `pass` just to get through the gate. If visual review is not possible, deliver `preview.gif` and say plainly that it is an unaccepted preview.
 
-The renderer fits without cropping, pads/flattens transparency to white, and uses a shared palette. GIF supports at most 256 colors and no audio. Optional `encoding.colors`/`dither` support measured size/quality tradeoffs; do not claim transparency is preserved. Technical checks cover dimensions, per-frame delays, frame count, loop mode and decoding. Source/manifest paths and concurrent outputs are protected.
+## Output limits and delivery
 
-Deliver the accepted GIF or clearly labeled preview with its manifest, source images and review evidence. State frame count, dimensions, duration, loop mode, byte size and remaining limitations. Technical correctness and recorded visual acceptance are separate claims.
+GIF has at most 256 colors and no audio. The renderer fits each image without cropping, pads with white, and flattens transparency onto white; transparent GIFs are not supported.
+
+Deliver the GIF with its manifest, source images and review evidence. State frame count, dimensions, duration, loop mode, byte size and any remaining limitations. Passing the technical checks and passing visual review are separate claims; report them separately.

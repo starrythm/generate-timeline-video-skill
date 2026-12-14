@@ -12,7 +12,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / 'pic2gif/scripts/still_gif.py'
 spec = importlib.util.spec_from_file_location('review_core', SCRIPT)
 core = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(core)
-review = core.workflow()
+review = core.gif_review
 
 
 def plan(intent='motion'):

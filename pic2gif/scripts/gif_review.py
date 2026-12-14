@@ -41,7 +41,7 @@ def vector(value):
 def plan_check(data):
     plan = data.get('plan')
     if not isinstance(plan, dict):
-        raise ValueError('Add a plan before source review; legacy manifests can still render previews')
+        raise ValueError('Add a plan before source review; manifests without a plan can still render previews')
     if plan.get('intent') not in ('motion', 'still'):
         raise ValueError('plan.intent must be motion or still')
     if plan.get('source_mode') not in ('generated', 'provided'):

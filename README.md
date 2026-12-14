@@ -1,62 +1,84 @@
 # pic2gif
 
-将用户提供或 AI 生成的静帧按顺序和停留时长合成为 GIF。每一张图就是实际显示的一帧，不使用 RIFE、光流、LTX 或混帧来生成中间动作。
+[English](README.en.md)
 
-技能目录与调用名为 `pic2gif`，默认输出 GIF。旧视频渲染器与回归用例保留，只有明确要求旧 MP4 流程时才使用。
+把一组静帧按顺序和每帧停留时长合成为 GIF 的 Agent 技能（skill）。每张图就是实际显示的一帧，不做插帧、光流或混帧。
 
-## 工作方式
+![循环弹跳的小球](examples/bouncing-ball/final.gif)
 
-1. 默认制作首尾衔接流畅的无限循环 GIF，生成前规划完整周期、返回过程及每帧时长，适用于角色、物体、场景、特效与抽象动画。
-2. 生成或整理连续静帧；保持身份、画面构图和必要背景一致，检查三个以上状态的节奏。
-3. 用实际图片制作短试片，检查正常速度播放与末帧接首帧，修复跳变后再扩展。
-4. 编码为预览 GIF，核对实际属性变化、固定区域、逐帧时长和循环；审查通过后才发布最终文件。
+上图来自 [examples/bouncing-ball](examples/bouncing-ball)：8 张静帧，每帧 100 毫秒，首尾无缝循环，7 KB。
 
-GIF 不会自动让稀疏动作变顺。缺失的姿态需要制作出来；重复图片或提高标称帧率不能创造动作。默认可从最长边 512 像素、每帧 100 毫秒开始，按实际动作调整。
+> 本仓库最初是一个把关键帧插值成 MP4 的技能，所以仓库名仍是 `generate-timeline-video-skill`。那套流程已停止演进，移到了 [legacy/](legacy)。
 
-循环要求从关键帧规划开始：为返回过程预留真实静帧，检查“倒数第二帧—末帧—首帧”和“末帧—首帧—第二帧”的状态与速度衔接，并按原速连续观察至少两轮。仅开启重复播放、复制首帧或停顿不能修复跳变。单向事件需要合理的复位设计；只有用户明确要求单次播放时才使用 `loop: false`。
+## 它做什么
 
-## 使用
+- **规划**：生成图片之前，先写下完整循环、每帧状态和时长。
+- **合成**：用 FFmpeg 按精确的逐帧时长编码 GIF，并核对结果。
+- **审查**：生成一个本地审查页，用于原速播放和逐帧对照。
+- **发布**：只有记录了审查结论的 GIF 才能发布为最终文件。
 
-依赖 Python 3.10+、FFmpeg，以及需要生成素材时的图像生成能力。Python 无第三方包依赖。
+GIF 编码不会让稀疏的动作变顺。缺少的姿态需要真的画出来或生成出来；重复图片或提高帧率不能创造动作。
+
+## 安装
+
+需要 Python 3.10+ 和 FFmpeg，没有第三方 Python 依赖。生成素材时还需要所用 Agent 具备图像生成能力；也可以直接提供现成图片。
+
+把 `pic2gif` 文件夹复制到所用 Agent 的 skills 目录：
+
+| Agent | 目录 |
+| --- | --- |
+| Claude Code | `~/.claude/skills/`，或项目内的 `.claude/skills/` |
+| Codex | `~/.codex/skills/` |
+
+然后直接提出需求，例如：
+
+```text
+使用 pic2gif 做一个小猫挥手的循环 GIF。
+```
+
+## 手动使用
+
+技能里的脚本也可以单独运行：
 
 ```text
 python pic2gif/scripts/still_gif.py init my-gif --frames 12
-# 先填写 plan、每帧状态、时长和提示词。
+# 填写 my-gif/gif.json 中的计划、每帧状态、时长和提示词
 python pic2gif/scripts/still_gif.py plan-check my-gif/gif.json --allow-missing
-# 然后生成并检查 images/ 中的图片。
+# 把图片放进 my-gif/images/
 python pic2gif/scripts/still_gif.py validate my-gif/gif.json
 python pic2gif/scripts/still_gif.py render my-gif/gif.json --output my-gif/preview.gif
 python pic2gif/scripts/still_gif.py inspect my-gif/gif.json --output my-gif/preview.gif --review-dir my-gif/review-001
-# 打开审查页，填写真实观测与检查记录；未审/返修/素材变化不能发布。
+# 打开 my-gif/review-001/index.html，把观察结果填进 review.json
 python pic2gif/scripts/still_gif.py review-status my-gif/review-001
 python pic2gif/scripts/still_gif.py publish my-gif/review-001 --output my-gif/delivery/final.gif
 ```
 
-- [技能工作流](pic2gif/SKILL.md)
-- [GIF 清单格式与时间精度](pic2gif/references/gif-schema.md)
-- [计划、实际观测与审查契约](pic2gif/references/review-workflow.md)
-- [旧 MP4 工作流](pic2gif/references/legacy-video-workflow.md)
+`render` 只说明文件在技术上正确。素材、时间线或成片有任何改动，都要重新 `inspect`，之前的审查结论随之失效。
 
-将 `pic2gif` 文件夹复制到自己的 Codex skills 目录，然后调用：
+## 限制
 
-```text
-使用 $pic2gif 制作一个由连续静帧组成的 GIF 动图。
-```
+- GIF 最多 256 色，没有音轨。
+- 不支持透明输出：图片按原比例缩放并补白，透明区域合成到白色背景。
+- 每帧时长必须是 10 毫秒的整数倍，且不少于 20 毫秒。不同播放器对很短的延迟处理不一致。
+- 自动检查覆盖尺寸、逐帧时长、帧数、循环设置和固定区域的像素差异。动作是否自然需要实际观看来判断。
 
-## 验证
+## 文档
+
+- [技能说明](pic2gif/SKILL.md)
+- [循环规划与接头检查](pic2gif/references/loop-planning.md)
+- [静帧的生成、保存与检查](pic2gif/references/source-frames.md)
+- [`gif.json` 格式与编码选项](pic2gif/references/gif-schema.md)
+- [计划字段、测量与审查记录](pic2gif/references/review-workflow.md)
+
+## 开发
 
 ```text
 python -m unittest discover -s tests -v
+ruff check .
 ```
 
-把 FFmpeg 和 FFprobe 加入 PATH 后运行完整测试。CI 在 Python 3.10 和 3.13 上执行同一套测试，包括真实 GIF 编码、解码后画面顺序、非均匀帧时长、循环设置和原子发布，以及保留的视频回归测试。技术检查通过不代表视觉流畅度通过。
+完整测试需要 FFmpeg 和 FFprobe 在 PATH 中。CI 在 Python 3.10 和 3.13 上运行同一套测试，其中包括把示例从头走完一遍，以及 `legacy/` 的回归测试。
 
-GIF 无音轨，最多 256 色。当前渲染器按原比例缩放并补白，将透明区域合成白色背景；不支持透明 GIF 输出。每帧时长必须是 10 毫秒的整数倍且至少 20 毫秒，以避免极短延迟在播放器中被明显重解释；不同播放器的实际调度仍可能不同。
+## 许可
 
-## 通用质量检查
-
-`plan.intent` 区分运动和合法静止，实际属性观测使用声明的参考系与单位。可选速度/加速度检查包括循环接头；固定区域检查使用输出解码像素，不按角色或场景关键词分支。检查不能自动推断自然运动。
-
-`inspect` 创建可播放的 GIF 审查页和三帧窗口，观测值初始为 null，必须从实际素材测量。素材、时间线、成片或审查快照改变会使原验收失效。`publish` 只发布通过记录对应的原始字节；`render` 始终只表明技术预览成功。
-
-初始化会明确报告已有图片，不覆写素材。可选调色板颜色数、抖动与文件大小预算支持按用途优化。旧无 plan 清单仍可生成预览，需要补充计划与审查才能通过新发布流程。
+[MIT](LICENSE)
